@@ -3,6 +3,7 @@ import secrets
 import smtplib
 import sqlite3
 import ssl
+import time
 from datetime import datetime, timezone
 from email.message import EmailMessage
 from pathlib import Path
@@ -375,6 +376,8 @@ def process_upload(file_storage):
                 summary["rows"].append(result)
                 continue
         email_result = send_guest_email(guest_id)
+        if email_result != "skipped":
+            time.sleep(current_app.config.get("EMAIL_DELAY_SECONDS", 0))
         if email_result == "sent":
             summary["emails_sent"] += 1
         elif email_result == "failed":

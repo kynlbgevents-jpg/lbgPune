@@ -21,6 +21,7 @@ def app(tmp_path, monkeypatch):
             "QR_DIR": str(tmp_path / "qr"),
             "SMTP_HOST": "smtp.example.test",
             "SMTP_FROM_EMAIL": "events@example.test",
+            "EMAIL_DELAY_SECONDS": 0,
         }
     )
     with app.app_context():

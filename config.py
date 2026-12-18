@@ -46,6 +46,7 @@ class Config:
     SMTP_FROM_EMAIL = os.environ.get("SMTP_FROM_EMAIL")
     SMTP_FROM_NAME = os.environ.get("SMTP_FROM_NAME")
     SMTP_USE_TLS = os.environ.get("SMTP_USE_TLS", "true").lower() == "true"
+    EMAIL_DELAY_SECONDS = float(os.environ.get("EMAIL_DELAY_SECONDS", "2"))
     SMTP_USE_SSL = os.environ.get("SMTP_USE_SSL", "false").lower() == "true"
     EVENT_CONFIG = EVENT_CONFIG
     EXCEL_COLUMN_MAPPING = EXCEL_COLUMN_MAPPING
