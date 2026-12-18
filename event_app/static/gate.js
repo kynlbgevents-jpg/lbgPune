@@ -1,6 +1,6 @@
 (() => {
   const csrf = document.querySelector('meta[name="csrf-token"]').content;
-  const card = document.getElementById("guest-card");
+  const card = document.getElementById("guest-sheet");
   const search = document.getElementById("guest-search");
   const results = document.getElementById("search-results");
   const startButton = document.getElementById("start-scan");
@@ -22,27 +22,56 @@
     return node.innerHTML;
   }
 
-  function showGuest(guest, status = "ready") {
+  const modalEl = document.getElementById("guest-modal");
+  const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
+
+  modalEl.addEventListener("hidden.bs.modal", () => {
+    currentGuest = null;
+    window.setTimeout(() => { scanBusy = false; }, 600);
+  });
+
+  function render(theme, html) {
+    scanBusy = true;
+    card.className = `entry-sheet theme-${theme}`;
+    card.innerHTML = html;
+    if (navigator.vibrate) navigator.vibrate(theme === "alert" ? [80, 60, 80] : 120);
+    modal.show();
+  }
+
+  const closeButton = '<button class="sheet-secondary" type="button" data-bs-dismiss="modal">Close</button>';
+
+  function showGuest(guest, status = "ready", justCheckedIn = false) {
     currentGuest = guest;
     const drinking = guest.drinking_preference === "DRINKING";
-    const preference = drinking ? "DRINKING" : "NON-DRINKING";
-    const timestamp = guest.checkin_at ? new Date(guest.checkin_at).toLocaleString() : "";
-    card.className = "panel verification-panel";
-    card.innerHTML = `
-      ${status === "already_checked_in"
-        ? `<div class="checked-in-banner mb-3">ALREADY CHECKED IN<small>Previous entry: ${safeText(timestamp)}</small><small>Wristband: ${safeText(guest.wristband_status === "ISSUED" ? guest.wristband_type.replace("_", " ") : "Not issued")}</small></div>`
-        : ""}
-      <div class="preference-banner ${drinking ? "drinking" : "non-drinking"}">
-        ${preference}<small>ISSUE ${preference} BAND</small>
+    const theme = drinking ? "drinking" : "non-drinking";
+    const label = drinking ? "DRINKING" : "NON-DRINKING";
+    const band = guest.wristband_status === "ISSUED"
+      ? (guest.wristband_type || "").replace("_", "-") : "";
+    const when = guest.checkin_at ? new Date(guest.checkin_at).toLocaleString() : "";
+    const already = status === "already_checked_in" && !justCheckedIn;
+    const head = justCheckedIn
+      ? `<div class="sheet-status success"><span>✓</span> CHECKED IN</div>`
+      : already
+        ? `<div class="sheet-status warn"><span>!</span> ALREADY CHECKED IN</div>`
+        : `<div class="sheet-status"><span>●</span> GUEST VERIFIED</div>`;
+    const bandLine = justCheckedIn || already
+      ? `<div class="sheet-note">Entry: ${safeText(when)}${band ? ` · ${safeText(band)} band issued` : ""}</div>`
+      : "";
+    const action = justCheckedIn
+      ? `<button class="sheet-primary" type="button" data-bs-dismiss="modal">Next guest →</button>`
+      : already
+        ? `<button class="sheet-secondary danger" id="override-checkin" type="button">Admin override check-in</button>${closeButton}`
+        : `<button class="sheet-primary" id="confirm-checkin" type="button">CONFIRM CHECK-IN &amp; BAND ISSUED</button>${closeButton}`;
+    render(theme, `
+      ${head}
+      <div class="sheet-band"><small>${justCheckedIn ? "BAND ISSUED" : "ISSUE"}</small><strong>${label}</strong><small>${justCheckedIn ? "Hand over confirmed" : "BAND"}</small></div>
+      <h2 class="sheet-name">${safeText(guest.name)}</h2>
+      <div class="sheet-details">
+        <div><span>Mobile</span><strong>${safeText(guest.mobile)}</strong></div>
+        <div><span>Email</span><strong>${safeText(guest.email)}</strong></div>
       </div>
-      <div class="mt-4"><p class="eyebrow mb-1">GUEST VERIFIED</p><h2 class="h4 mb-0">${safeText(guest.name)}</h2></div>
-      <div class="guest-detail-grid">
-        <div class="guest-detail"><span>Mobile</span><strong>${safeText(guest.mobile)}</strong></div>
-        <div class="guest-detail"><span>Email</span><strong>${safeText(guest.email)}</strong></div>
-      </div>
-      ${status === "already_checked_in"
-        ? `<button class="btn btn-outline-danger w-100" id="override-checkin" type="button">Admin override check-in</button>`
-        : `<button class="btn btn-primary btn-lg w-100" id="confirm-checkin" type="button">Confirm check-in &amp; band issued</button>`}`;
+      ${bandLine}
+      <div class="sheet-actions">${action}</div>`);
     document.getElementById("confirm-checkin")?.addEventListener("click", () => submitCheckin(false));
     document.getElementById("override-checkin")?.addEventListener("click", () => {
       if (window.confirm("Override the previous check-in and record this action in the audit log?")) {
@@ -53,23 +82,27 @@
 
   function showInvalid(message = "INVALID QR CODE – GUEST NOT FOUND") {
     currentGuest = null;
-    card.className = "panel verification-panel";
-    card.innerHTML = `<div class="checked-in-banner">${safeText(message)}</div>`;
+    render("alert", `
+      <div class="sheet-status warn"><span>✕</span> NOT ALLOWED</div>
+      <div class="sheet-band"><strong class="sheet-error">${safeText(message)}</strong></div>
+      <div class="sheet-actions">${closeButton}</div>`);
   }
 
   async function lookupToken(token) {
     if (scanBusy) return;
     scanBusy = true;
     try {
-      const response = await fetch(`/api/guest/token/${encodeURIComponent(token)}`);
+      const response = await fetch(`/api/guest/token/${encodeURIComponent(token)}`, { credentials: "same-origin" });
+      if (!(response.headers.get("content-type") || "").includes("json")) {
+        showInvalid("Session expired. Reload the page and sign in again.");
+        return;
+      }
       const data = await response.json();
       if (response.status === 409 && data.guest) showGuest(data.guest, "already_checked_in");
       else if (response.ok) showGuest(data.guest);
       else showInvalid(data.error);
     } catch (error) {
-      showToast("Could not verify this pass. Check the network and try again.");
-    } finally {
-      window.setTimeout(() => { scanBusy = false; }, 800);
+      showInvalid("Could not verify this pass. Check the network and try again.");
     }
   }
 
@@ -87,8 +120,7 @@
       if (response.status === 409 && data.guest) {
         showGuest(data.guest, "already_checked_in");
       } else if (response.ok) {
-        showToast("Check-in confirmed. Wristband issued.");
-        showGuest(data.guest, "already_checked_in");
+        showGuest(data.guest, "already_checked_in", true);
       } else {
         showInvalid(data.error || "Check-in failed. Please try again.");
       }

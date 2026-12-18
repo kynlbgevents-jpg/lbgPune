@@ -7,7 +7,7 @@
   <span class="live-badge"><span></span> CHECK-IN DESK</span>
 </header>
 <div class="row g-4 align-items-start">
-  <section class="col-lg-7">
+  <section class="col-lg-7 mx-auto">
     <div class="panel scanner-panel">
       <div class="panel-heading"><div><p class="eyebrow mb-1">SCAN ENTRY PASS</p><h2 class="h5 mb-0">Point camera at guest QR</h2></div><span class="camera-icon">▣</span></div>
       <div id="qr-reader" class="qr-reader mt-4"></div>
@@ -20,11 +20,9 @@
       </div>
     </div>
   </section>
-  <section class="col-lg-5">
-    <div id="guest-card" class="panel verification-panel empty-verification">
-      <div class="verify-empty"><span class="verify-icon">✓</span><h2 class="h5">Ready to verify</h2><p class="text-secondary mb-0">Scan a guest's entry pass or search for their name or mobile number.</p></div>
-    </div>
-  </section>
+</div>
+<div class="modal fade guest-modal" id="guest-modal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered"><div class="modal-content"><div id="guest-sheet" class="entry-sheet"></div></div></div>
 </div>
 <div class="toast-container position-fixed bottom-0 end-0 p-3"><div id="gate-toast" class="toast align-items-center border-0" role="status"><div class="d-flex"><div class="toast-body" id="gate-toast-message"></div><button type="button" class="btn-close me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button></div></div></div>
 {% endblock %}
