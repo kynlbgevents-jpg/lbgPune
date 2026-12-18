@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Upload report{% endblock %}
+{% block content %}
+<header class="page-heading d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+  <div><p class="eyebrow mb-2">PROCESSING COMPLETE</p><h1 class="h2 mb-1">Upload summary</h1><p class="text-secondary mb-0">{{ upload.filename }} · {{ upload.total_records }} spreadsheet rows</p></div>
+  <div class="d-flex gap-2"><a class="btn btn-outline-secondary" href="{{ url_for('main.dashboard') }}">Dashboard</a><a class="btn btn-primary" href="{{ url_for('main.upload_report', upload_id=upload.id) }}">Download Excel report ↓</a></div>
+</header>
+<section class="summary-grid mb-4">
+  {% for label, value in [
+    ('New attendees', upload.new_guests),
+    ('Existing records skipped', upload.skipped_guests),
+    ('Non-attending', upload.non_attending),
+    ('Invalid / review required', upload.invalid_records),
+    ('QR codes generated', upload.qr_generated),
+    ('Emails sent', upload.emails_sent),
+    ('Email failures', upload.emails_failed)
+  ] %}
+  <article class="summary-tile"><span>{{ label }}</span><strong>{{ value }}</strong></article>
+  {% endfor %}
+</section>
+<section class="panel">
+  <div class="panel-heading mb-3"><div><p class="eyebrow mb-1">ROW-BY-ROW DETAILS</p><h2 class="h5 mb-0">Processing report</h2></div><span class="small text-secondary">Upload #{{ upload.id }}</span></div>
+  <div class="table-responsive">
+    <table class="table align-middle mb-0">
+      <thead><tr><th>Excel row</th><th>Guest</th><th>Email</th><th>Status</th><th>Details</th></tr></thead>
+      <tbody>
+      {% for row in rows %}
+      <tr>
+        <td class="text-secondary">{{ row.row_number }}</td><td class="fw-medium">{{ row.guest_name or '—' }}</td><td>{{ row.email or '—' }}</td>
+        <td><span class="status-pill {% if row.status in ('INVALID','EMAIL FAILED','QR FAILED') %}status-failed{% elif row.status == 'PROCESSED' %}status-good{% else %}status-muted{% endif %}">{{ row.status }}</span></td>
+        <td class="text-secondary small">{{ row.detail }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="5" class="text-center text-secondary py-5">No rows were returned by the workbook.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,58 @@
+<!doctype html>
+<html>
+<body style="margin:0;padding:0;background:#f5f7fb;font-family:Arial,Helvetica,sans-serif;color:#17213a;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#f5f7fb;padding:24px 12px;">
+    <tr><td align="center">
+      <table role="presentation" width="560" cellspacing="0" cellpadding="0" style="max-width:560px;width:100%;background:#ffffff;border-radius:14px;overflow:hidden;border:1px solid #e7eaf0;">
+        <tr><td style="background:#101b35;padding:28px 32px;">
+          <div style="color:#9aa7ff;font-size:12px;letter-spacing:2px;font-weight:bold;">YOUR ENTRY PASS</div>
+          <div style="color:#ffffff;font-size:22px;font-weight:bold;margin-top:8px;">{{ event.name }}</div>
+        </td></tr>
+        <tr><td style="padding:28px 32px 8px;">
+          <p style="font-size:16px;margin:0 0 12px;">Hello {{ guest.name }},</p>
+          <p style="font-size:14px;line-height:1.6;margin:0;color:#455069;">We are excited to have you join us for the {{ event.name }}! Show the QR code below at the venue entrance.</p>
+        </td></tr>
+        <tr><td align="center" style="padding:20px 32px;">
+          <div style="display:inline-block;border:2px dashed #cbd2e0;border-radius:14px;padding:16px;">
+            <img src="cid:entry-qr" width="220" height="220" alt="Entry QR code" style="display:block;">
+          </div>
+          <div style="font-size:12px;color:#748097;margin-top:10px;">One scan per guest. Please do not share this code.</div>
+        </td></tr>
+        <tr><td style="padding:0 32px 8px;">
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#f7f8fc;border-radius:10px;font-size:14px;">
+            <tr><td style="padding:16px 18px;">
+              <div style="font-size:11px;letter-spacing:1.5px;font-weight:bold;color:#74809b;margin-bottom:10px;">EVENT DETAILS</div>
+              <div style="margin-bottom:6px;"><b>Date:</b> {{ event.date }}</div>
+              <div style="margin-bottom:6px;"><b>Time:</b> {{ event.time }}</div>
+              <div><b>Venue:</b> {{ event.venue }}, {{ event.city }}</div>
+            </td></tr>
+          </table>
+        </td></tr>
+        <tr><td style="padding:12px 32px 8px;">
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#f7f8fc;border-radius:10px;font-size:14px;">
+            <tr><td style="padding:16px 18px;">
+              <div style="font-size:11px;letter-spacing:1.5px;font-weight:bold;color:#74809b;margin-bottom:10px;">YOUR REGISTRATION</div>
+              <div style="margin-bottom:6px;"><b>Name:</b> {{ guest.name }}</div>
+              <div style="margin-bottom:6px;"><b>Mobile:</b> {{ guest.mobile }}</div>
+              <div><b>Drinking preference:</b> {{ preference }}</div>
+            </td></tr>
+          </table>
+        </td></tr>
+        <tr><td style="padding:16px 32px 8px;font-size:14px;line-height:1.6;color:#455069;">
+          <div style="font-weight:bold;color:#17213a;margin-bottom:6px;">Entry instructions</div>
+          <ul style="margin:0;padding-left:20px;">
+            <li>Please carry this QR code with you.</li>
+            <li>Present the QR code at the venue entrance.</li>
+            <li>Our event team will scan your QR code and verify your registration.</li>
+            <li>You will receive the appropriate wristband based on your registered drinking preference.</li>
+          </ul>
+        </td></tr>
+        <tr><td style="padding:20px 32px 30px;font-size:14px;line-height:1.6;color:#455069;">
+          We look forward to celebrating with you!<br><br>
+          Regards,<br><b style="color:#17213a;">LBG Pune Event Organizing Team</b>
+        </td></tr>
+      </table>
+    </td></tr>
+  </table>
+</body>
+</html>

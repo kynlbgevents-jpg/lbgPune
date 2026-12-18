@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}Guests{% endblock %}
+{% block content %}
+<header class="page-heading d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+  <div><p class="eyebrow mb-2">REGISTRATION DATABASE</p><h1 class="h2 mb-1">Guest list</h1><p class="text-secondary mb-0">Search and manage registration, QR, email, and entry status.</p></div>
+  <a class="btn btn-primary" href="{{ url_for('main.gate') }}">Open gate check-in <span aria-hidden="true">→</span></a>
+</header>
+<section class="panel">
+  <form method="get" class="filter-form mb-4">
+    <div class="search-field"><label for="q" class="visually-hidden">Search guests</label><span aria-hidden="true">⌕</span><input id="q" name="q" class="form-control" value="{{ filters.q }}" placeholder="Search name, mobile, or email"></div>
+    <select class="form-select" name="drinking" aria-label="Drinking preference">
+      <option value="">All preferences</option><option value="DRINKING" {% if filters.drinking == 'DRINKING' %}selected{% endif %}>Drinking</option><option value="NON_DRINKING" {% if filters.drinking == 'NON_DRINKING' %}selected{% endif %}>Non-drinking</option>
+    </select>
+    <select class="form-select" name="email_status" aria-label="Email status">
+      <option value="">All email statuses</option>{% for s in ['PENDING','SENT','FAILED','NOT_REQUIRED'] %}<option value="{{ s }}" {% if filters.email_status == s %}selected{% endif %}>Email: {{ s|lower|replace('_',' ')|title }}</option>{% endfor %}
+    </select>
+    <select class="form-select" name="checkin_status" aria-label="Check-in status">
+      <option value="">All check-in statuses</option><option value="PENDING" {% if filters.checkin_status == 'PENDING' %}selected{% endif %}>Pending check-in</option><option value="CHECKED_IN" {% if filters.checkin_status == 'CHECKED_IN' %}selected{% endif %}>Checked in</option>
+    </select>
+    <button class="btn btn-dark" type="submit">Filter</button>
+    <a class="btn btn-light" href="{{ url_for('main.guests') }}">Clear</a>
+  </form>
+  <div class="d-flex justify-content-between align-items-center mb-3"><span class="small text-secondary">{{ guests|length }} guest(s) shown (maximum 500)</span></div>
+  <div class="table-responsive">
+    <table class="table guest-table align-middle">
+      <thead><tr><th>Guest</th><th>Preference</th><th>QR</th><th>Email</th><th>Check-in</th><th>Wristband</th><th>Manage</th></tr></thead>
+      <tbody>
+      {% for guest in guests %}
+      <tr>
+        <td><div class="fw-semibold">{{ guest.name }}</div><div class="small text-secondary">{{ guest.mobile }} · {{ guest.email }}</div><div class="small text-secondary">{{ 'Attending' if guest.attendance_confirmed else 'Not attending' }}</div></td>
+        <td><span class="status-pill {{ 'status-good' if guest.drinking_preference == 'DRINKING' else 'status-info' if guest.drinking_preference == 'NON_DRINKING' else 'status-muted' }}">{{ guest.drinking_preference|replace('_',' ')|title if guest.drinking_preference else 'Unknown' }}</span></td>
+        <td>{% if guest.qr_status == 'GENERATED' %}<a href="{{ url_for('main.qr_image', guest_id=guest.id) }}" target="_blank" rel="noopener">View pass</a>{% else %}<span class="status-pill status-failed">{{ guest.qr_status|title }}</span>{% endif %}</td>
+        <td><span class="status-pill {{ 'status-good' if guest.email_status == 'SENT' else 'status-failed' if guest.email_status == 'FAILED' else 'status-muted' }}">{{ guest.email_status|title }}</span>{% if guest.email_status == 'FAILED' %}<form method="post" action="{{ url_for('main.retry_email', guest_id=guest.id) }}" class="mt-1"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-link btn-sm p-0" type="submit">Retry email</button></form>{% endif %}{% if guest.email_status == 'SENT' %}<form method="post" action="{{ url_for('main.resend_email', guest_id=guest.id) }}" class="mt-1" onsubmit="return confirm('Resend the entry pass to {{ guest.email|e }}?');"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-link btn-sm p-0" type="submit">Resend email</button></form>{% endif %}{% if guest.email_last_error %}<div class="small text-danger mt-1">{{ guest.email_last_error }}</div>{% endif %}</td>
+        <td>{% if guest.checkin_status == 'CHECKED_IN' %}<span class="status-pill status-good">Checked in</span><div class="small text-secondary">{{ guest.checkin_at[:16].replace('T',' ') }}</div>{% else %}<span class="status-pill status-muted">Pending</span>{% endif %}</td>
+        <td>{{ guest.wristband_type|replace('_',' ')|title if guest.wristband_status == 'ISSUED' else 'Not issued' }}</td>
+        <td><button class="btn btn-sm btn-outline-secondary" type="button" data-bs-toggle="modal" data-bs-target="#edit-{{ guest.id }}">Edit</button></td>
+      </tr>
+      {% else %}
+      <tr><td colspan="7" class="text-center text-secondary py-5">No matching guest registrations.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% for guest in guests %}
+<div class="modal fade" id="edit-{{ guest.id }}" tabindex="-1" aria-labelledby="edit-title-{{ guest.id }}" aria-hidden="true">
+  <div class="modal-dialog"><form class="modal-content" method="post" action="{{ url_for('main.edit_guest', guest_id=guest.id) }}">
+    <div class="modal-header"><div><p class="eyebrow mb-1">GUEST DETAILS</p><h2 class="modal-title fs-5" id="edit-title-{{ guest.id }}">Edit {{ guest.name }}</h2></div><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+    <div class="modal-body">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label class="form-label">Full name</label><input class="form-control mb-3" name="name" value="{{ guest.name }}" required>
+      <label class="form-label">Email</label><input class="form-control mb-3" name="email" type="email" value="{{ guest.email }}" required>
+      <label class="form-label">Mobile number</label><input class="form-control mb-3" name="mobile" value="{{ guest.mobile }}" required>
+      <label class="form-label">Drinking preference</label><select class="form-select" name="drinking_preference" required><option value="DRINKING" {% if guest.drinking_preference == 'DRINKING' %}selected{% endif %}>Drinking</option><option value="NON_DRINKING" {% if guest.drinking_preference == 'NON_DRINKING' %}selected{% endif %}>Non-drinking</option></select>
+      <p class="form-text mb-0 mt-3">Saving contact or preference changes does not issue another QR code or resend an already delivered email.</p>
+    </div>
+    <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button><button type="submit" class="btn btn-primary">Save changes</button></div>
+  </form></div>
+</div>
+{% endfor %}
+{% endblock %}

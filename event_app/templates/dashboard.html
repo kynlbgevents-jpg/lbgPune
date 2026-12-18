@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<header class="page-heading d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+  <div>
+    <p class="eyebrow mb-2">EVENT OVERVIEW</p>
+    <h1 class="h2 mb-1">Dashboard</h1>
+    <p class="text-secondary mb-0">{{ event.date }} <span class="mx-1">·</span> {{ event.venue }}, {{ event.city }}</p>
+  </div>
+  <a class="btn btn-primary" href="{{ url_for('main.guests') }}">Manage guests <span aria-hidden="true">→</span></a>
+</header>
+
+<section class="stats-grid mb-4" aria-label="Event statistics">
+  {% set cards = [
+    ('Total registrations', stats.registrations, 'All unique guests', 'indigo'),
+    ('Confirmed attendees', stats.confirmed, 'Eligible for entry', 'green'),
+    ('Non-attending', stats.non_attending, 'Not expected at event', 'gray'),
+    ('QR passes generated', stats.qr_generated, 'Unique entry passes', 'purple'),
+    ('Emails delivered', stats.emails_sent, 'Successful submissions', 'blue'),
+    ('Email failures', stats.emails_failed, 'Retry from guest list', 'red'),
+    ('Checked in', stats.checked_in, 'Guest arrivals', 'green'),
+    ('Pending check-in', stats.pending_checkin, 'Confirmed attendees', 'amber'),
+    ('Drinking', stats.drinking, 'Wristband preference', 'green'),
+    ('Non-drinking', stats.non_drinking, 'Wristband preference', 'blue')
+  ] %}
+  {% for title, value, note, color in cards %}
+  <article class="stat-card">
+    <span class="stat-dot dot-{{ color }}"></span>
+    <p class="stat-label">{{ title }}</p>
+    <p class="stat-value">{{ value }}</p>
+    <p class="stat-note">{{ note }}</p>
+  </article>
+  {% endfor %}
+</section>
+
+<div class="row g-4">
+  <section class="col-lg-5">
+    <div class="panel h-100">
+      <div class="panel-heading">
+        <div><p class="eyebrow mb-1">REGISTRATION INTAKE</p><h2 class="h5 mb-0">Upload guest workbook</h2></div>
+        <span class="panel-icon">↑</span>
+      </div>
+      <p class="text-secondary small mt-3">Upload the latest Excel export. Existing guests are matched against the database, and successfully sent passes are never emailed again.</p>
+      <form method="post" action="{{ url_for('main.upload') }}" enctype="multipart/form-data">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <label class="form-label fw-medium" for="workbook">Excel workbook</label>
+        <input class="form-control" type="file" id="workbook" name="workbook" accept=".xlsx,.xlsm" required>
+        <div class="form-text mb-3">Required exact column headings are checked before processing. Maximum file size: 10 MB.</div>
+        <button class="btn btn-primary w-100" type="submit">Process registrations <span aria-hidden="true">→</span></button>
+      </form>
+      <div class="upload-hint mt-3"><strong>Before uploading</strong><span>Check the spelling of the required columns and response values.</span></div>
+    </div>
+  </section>
+  <section class="col-lg-7">
+    <div class="panel h-100">
+      <div class="panel-heading mb-3">
+        <div><p class="eyebrow mb-1">RECENT ACTIVITY</p><h2 class="h5 mb-0">Workbook uploads</h2></div>
+        <a class="small text-decoration-none" href="{{ url_for('main.guests') }}">Guest list <span aria-hidden="true">→</span></a>
+      </div>
+      {% if uploads %}
+      <div class="table-responsive">
+        <table class="table align-middle mb-0">
+          <thead><tr><th>Workbook</th><th>Processed</th><th>New</th><th>Invalid</th><th></th></tr></thead>
+          <tbody>
+          {% for item in uploads %}
+          <tr>
+            <td><span class="fw-medium">{{ item.filename }}</span><div class="small text-secondary">{{ item.total_records }} rows</div></td>
+            <td class="text-secondary small">{{ item.uploaded_at[:16].replace('T', ' ') }}</td>
+            <td>{{ item.new_guests }}</td>
+            <td>{% if item.invalid_records %}<span class="text-danger fw-semibold">{{ item.invalid_records }}</span>{% else %}0{% endif %}</td>
+            <td><a class="btn btn-sm btn-light" href="{{ url_for('main.upload_result', upload_id=item.id) }}">View</a></td>
+          </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="empty-state"><span class="empty-icon">↗</span><strong>No uploads yet</strong><span>Your processed workbooks will appear here.</span></div>
+      {% endif %}
+    </div>
+  </section>
+</div>
+{% endblock %}
