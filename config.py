@@ -5,7 +5,7 @@ from dotenv import load_dotenv
 
 BASE_DIR = Path(__file__).resolve().parent
 load_dotenv(BASE_DIR / ".env", override=True)
-DATA_DIR = Path(os.environ.get("EVENT_DATA_DIR", BASE_DIR / "data")).expanduser().resolve()
+DATA_DIR = (BASE_DIR / Path(os.environ.get("EVENT_DATA_DIR", "data")).expanduser()).resolve()
 
 EVENT_CONFIG = {
     "name": "LBG Pune Year End Celebrations 2026",
